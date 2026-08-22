@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f3ed" />
+    <title>하루 한 판 · 스도쿠</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="처음으로">
+          <span class="brand-mark">九</span>
+          <span><b>하루 한 판</b><small>SUDOKU</small></span>
+        </a>
+        <div class="top-actions">
+          <button class="icon-button" id="themeButton" aria-label="화면 테마 변경">☼</button>
+          <button class="new-button" id="newGameButton">새 게임</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <p class="eyebrow">오늘의 두뇌 산책</p>
+        <h1>고요하게, 한 칸씩.</h1>
+        <p>서두르지 않아도 괜찮아요.<br />당신의 속도로 아홉 칸을 채워보세요.</p>
+      </section>
+
+      <section class="difficulty-section" aria-labelledby="difficultyTitle">
+        <div class="section-heading">
+          <div><span>01</span><h2 id="difficultyTitle">난이도를 골라주세요</h2></div>
+          <p id="difficultyDescription">기본 규칙을 익히며 가볍게 시작해요.</p>
+        </div>
+        <div class="difficulty-grid" id="difficultyGrid"></div>
+      </section>
+
+      <section class="game-layout">
+        <div class="board-card">
+          <div class="game-status">
+            <div><span class="status-dot"></span><b id="levelLabel">쉬움</b></div>
+            <div class="status-right">
+              <span>실수 <b id="mistakes">0 / 5</b></span>
+              <span class="timer" id="timer">00:00</span>
+              <button class="pause-button" id="pauseButton" aria-label="일시정지">Ⅱ</button>
+            </div>
+          </div>
+          <div class="board-wrap">
+            <div id="board" class="sudoku-board" role="grid" aria-label="스도쿠 게임판"></div>
+            <button class="pause-overlay" id="pauseOverlay"><span>▶</span>계속하기</button>
+          </div>
+        </div>
+
+        <aside class="controls-card">
+          <div class="number-pad" id="numberPad" aria-label="숫자 입력"></div>
+          <div class="tool-row">
+            <button id="undoButton"><span>↶</span>되돌리기</button>
+            <button id="eraseButton"><span>⌫</span>지우기</button>
+            <button id="noteButton"><span>✎</span>메모 <i id="noteState">OFF</i></button>
+            <button id="hintButton"><span>♢</span>힌트 <i id="hintCount">3</i></button>
+          </div>
+          <div class="tip-box">
+            <span>작은 도움말</span>
+            <p>각 가로줄, 세로줄, 그리고 3×3 상자에는 1부터 9까지의 숫자가 한 번씩 들어가요.</p>
+          </div>
+          <button class="secondary-new" id="sideNewButton">다른 퍼즐 시작하기 <span>↗</span></button>
+        </aside>
+      </section>
+    </main>
+
+    <div class="modal hidden" id="resultModal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <span class="modal-icon" id="modalIcon">✓</span>
+        <p class="eyebrow" id="modalEyebrow">퍼즐 완성</p>
+        <h2 id="modalTitle">참 잘했어요!</h2>
+        <p id="modalMessage">차분하게 모든 칸을 채웠어요.</p>
+        <button id="modalButton">새 퍼즐 도전하기</button>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
