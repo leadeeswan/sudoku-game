@@ -1,0 +1,2 @@
+[functions.discord-score-alert]
+verify_jwt = false

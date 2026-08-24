@@ -6,20 +6,99 @@ create table if not exists public.score_submissions (
   seconds integer not null check (seconds between 1 and 86400),
   mistakes integer not null check (mistakes between 0 and 5),
   approved boolean not null default false,
+  review_reason text,
+  device_id uuid,
+  approved_at timestamptz,
   submitted_at timestamptz not null default now()
 );
+
+-- 기존 테이블에도 혼합 승인용 열을 추가합니다.
+alter table public.score_submissions add column if not exists review_reason text;
+alter table public.score_submissions add column if not exists device_id uuid;
+alter table public.score_submissions add column if not exists approved_at timestamptz;
 
 alter table public.score_submissions enable row level security;
 
 revoke all on table public.score_submissions from anon, authenticated;
-grant insert, select on table public.score_submissions to anon;
+grant select (nickname, difficulty, seconds, mistakes, submitted_at) on table public.score_submissions to anon;
+grant insert (nickname, difficulty, seconds, mistakes, device_id) on table public.score_submissions to anon;
 grant usage, select on sequence public.score_submissions_id_seq to anon;
 
+create or replace function public.review_sudoku_score()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  min_seconds integer;
+  current_best record;
+  recent_count integer;
+  week_start timestamptz;
+begin
+  -- 클라이언트가 승인 관련 값을 보내더라도 항상 서버에서 다시 결정합니다.
+  new.approved := false;
+  new.approved_at := null;
+  new.review_reason := null;
+
+  min_seconds := case new.difficulty
+    when 'easy' then 30
+    when 'normal' then 60
+    when 'hard' then 90
+    when 'expert' then 120
+    when 'master' then 180
+    when 'extreme' then 240
+  end;
+
+  if new.seconds < min_seconds then
+    new.review_reason := 'too_fast';
+    return new;
+  end if;
+
+  if new.device_id is not null then
+    select count(*) into recent_count
+    from public.score_submissions
+    where device_id = new.device_id
+      and submitted_at >= now() - interval '10 minutes';
+
+    if recent_count >= 3 then
+      new.review_reason := 'frequent_submissions';
+      return new;
+    end if;
+  end if;
+
+  week_start := date_trunc('week', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
+  select seconds, mistakes into current_best
+  from public.score_submissions
+  where difficulty = new.difficulty
+    and approved = true
+    and submitted_at >= week_start
+  order by seconds asc, mistakes asc, submitted_at asc
+  limit 1;
+
+  if found and (new.seconds < current_best.seconds or
+    (new.seconds = current_best.seconds and new.mistakes < current_best.mistakes)) then
+    new.review_reason := 'new_first_place';
+    return new;
+  end if;
+
+  new.approved := true;
+  new.approved_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists review_sudoku_score_before_insert on public.score_submissions;
+create trigger review_sudoku_score_before_insert
+before insert on public.score_submissions
+for each row execute function public.review_sudoku_score();
+
 drop policy if exists "Anyone can submit an unapproved score" on public.score_submissions;
-create policy "Anyone can submit an unapproved score"
+drop policy if exists "Anyone can submit a score for server review" on public.score_submissions;
+create policy "Anyone can submit a score for server review"
 on public.score_submissions for insert
 to anon
-with check (approved = false);
+with check (true);
 
 drop policy if exists "Anyone can read approved scores" on public.score_submissions;
 create policy "Anyone can read approved scores"
@@ -31,5 +110,7 @@ create index if not exists score_weekly_ranking_idx
 on public.score_submissions (difficulty, approved, submitted_at, seconds, mistakes);
 
 -- 운영 방법:
--- Table Editor → score_submissions에서 정상 기록의 approved를 true로 변경하세요.
--- 비로그인 방문자는 approved를 변경하거나 미승인 기록을 읽을 수 없습니다.
+-- review_reason이 비어 있으면 자동 승인된 정상 기록입니다.
+-- too_fast, frequent_submissions, new_first_place 기록만 직접 검토하세요.
+-- 정상 기록이면 Table Editor에서 approved만 true로 변경하면 됩니다.
+-- 비로그인 방문자는 승인 열을 제출·수정하거나 미승인 기록을 읽을 수 없습니다.
