@@ -65,6 +65,14 @@
             <span>작은 도움말</span>
             <p>각 가로줄, 세로줄, 그리고 3×3 상자에는 1부터 9까지의 숫자가 한 번씩 들어가요.</p>
           </div>
+          <section class="ranking-card" aria-labelledby="rankingTitle">
+            <div class="ranking-head">
+              <div><span>WEEKLY TOP 5</span><h3 id="rankingTitle">이번 주 공식 랭킹</h3></div>
+              <b id="rankingLevel">쉬움</b>
+            </div>
+            <ol id="rankingList" class="ranking-list"></ol>
+            <p class="ranking-period" id="rankingPeriod"></p>
+          </section>
           <button class="secondary-new" id="sideNewButton">다른 퍼즐 시작하기 <span>↗</span></button>
         </aside>
       </section>
@@ -76,9 +84,18 @@
         <p class="eyebrow" id="modalEyebrow">퍼즐 완성</p>
         <h2 id="modalTitle">참 잘했어요!</h2>
         <p id="modalMessage">차분하게 모든 칸을 채웠어요.</p>
+        <form class="record-form hidden" id="recordForm">
+          <label for="playerName">랭킹에 남길 이름</label>
+          <div>
+            <input id="playerName" maxlength="12" autocomplete="nickname" placeholder="이름을 입력하세요" required />
+            <button type="submit">기록 제출</button>
+          </div>
+          <small>관리자 승인 후 이번 주 공식 랭킹에 반영됩니다.</small>
+        </form>
         <button id="modalButton">새 퍼즐 도전하기</button>
       </div>
     </div>
+    <script src="supabase-config.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
