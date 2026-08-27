@@ -5,6 +5,7 @@ create table if not exists public.score_submissions (
   difficulty text not null check (difficulty in ('easy','normal','hard','expert','master','extreme')),
   seconds integer not null check (seconds between 1 and 86400),
   mistakes integer not null check (mistakes between 0 and 5),
+  hints_used integer not null default 0 check (hints_used between 0 and 3),
   approved boolean not null default false,
   review_reason text,
   device_id uuid,
@@ -16,12 +17,25 @@ create table if not exists public.score_submissions (
 alter table public.score_submissions add column if not exists review_reason text;
 alter table public.score_submissions add column if not exists device_id uuid;
 alter table public.score_submissions add column if not exists approved_at timestamptz;
+alter table public.score_submissions add column if not exists hints_used integer not null default 0;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'score_submissions_hints_used_check'
+      and conrelid = 'public.score_submissions'::regclass
+  ) then
+    alter table public.score_submissions
+      add constraint score_submissions_hints_used_check
+      check (hints_used between 0 and 3);
+  end if;
+end $$;
 
 alter table public.score_submissions enable row level security;
 
 revoke all on table public.score_submissions from anon, authenticated;
-grant select (nickname, difficulty, seconds, mistakes, submitted_at) on table public.score_submissions to anon;
-grant insert (nickname, difficulty, seconds, mistakes, device_id) on table public.score_submissions to anon;
+grant select (nickname, difficulty, seconds, mistakes, hints_used, submitted_at) on table public.score_submissions to anon;
+grant insert (nickname, difficulty, seconds, mistakes, hints_used, device_id) on table public.score_submissions to anon;
 grant usage, select on sequence public.score_submissions_id_seq to anon;
 
 create or replace function public.review_sudoku_score()
@@ -68,16 +82,17 @@ begin
   end if;
 
   week_start := date_trunc('week', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
-  select seconds, mistakes into current_best
+  select seconds, mistakes, hints_used into current_best
   from public.score_submissions
   where difficulty = new.difficulty
     and approved = true
     and submitted_at >= week_start
-  order by seconds asc, mistakes asc, submitted_at asc
+  order by seconds asc, mistakes asc, hints_used asc, submitted_at asc
   limit 1;
 
   if found and (new.seconds < current_best.seconds or
-    (new.seconds = current_best.seconds and new.mistakes < current_best.mistakes)) then
+    (new.seconds = current_best.seconds and new.mistakes < current_best.mistakes) or
+    (new.seconds = current_best.seconds and new.mistakes = current_best.mistakes and new.hints_used < current_best.hints_used)) then
     new.review_reason := 'new_first_place';
     return new;
   end if;
@@ -106,11 +121,15 @@ on public.score_submissions for select
 to anon
 using (approved = true);
 
-create index if not exists score_weekly_ranking_idx
-on public.score_submissions (difficulty, approved, submitted_at, seconds, mistakes);
+drop index if exists public.score_weekly_ranking_idx;
+create index score_weekly_ranking_idx
+on public.score_submissions (difficulty, approved, submitted_at, seconds, mistakes, hints_used);
 
 -- 운영 방법:
 -- review_reason이 비어 있으면 자동 승인된 정상 기록입니다.
 -- too_fast, frequent_submissions, new_first_place 기록만 직접 검토하세요.
 -- 정상 기록이면 Table Editor에서 approved만 true로 변경하면 됩니다.
 -- 비로그인 방문자는 승인 열을 제출·수정하거나 미승인 기록을 읽을 수 없습니다.
+
+-- 새 hints_used 열을 Data API가 즉시 인식하도록 스키마 캐시를 갱신합니다.
+notify pgrst, 'reload schema';

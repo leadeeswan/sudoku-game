@@ -4,6 +4,7 @@ type ScoreRecord = {
   difficulty: string;
   seconds: number;
   mistakes: number;
+  hints_used: number;
   approved: boolean;
   review_reason: string | null;
   submitted_at: string;
@@ -82,6 +83,7 @@ Deno.serve(async (request) => {
           { name: '난이도', value: LEVEL_NAMES[score.difficulty] ?? score.difficulty, inline: true },
           { name: '완료 시간', value: formatTime(score.seconds), inline: true },
           { name: '실수', value: String(score.mistakes), inline: true },
+          { name: '힌트 사용', value: `${score.hints_used ?? 0}개`, inline: true },
           { name: '검토 사유', value: REASON_NAMES[score.review_reason] ?? score.review_reason, inline: false },
           { name: '제출 시각', value: `${submittedAt} KST`, inline: false },
         ],
