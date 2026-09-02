@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20260827-4" />
+    <link rel="stylesheet" href="styles.css?v=20260902-3" />
   </head>
   <body>
     <main class="app-shell">
@@ -73,6 +73,14 @@
             <ol id="rankingList" class="ranking-list"></ol>
             <p class="ranking-period" id="rankingPeriod"></p>
           </section>
+          <section class="personal-card" aria-labelledby="personalTitle">
+            <div class="ranking-head">
+              <div><span>MY BEST</span><h3 id="personalTitle">나의 기록</h3></div>
+              <b id="personalLevel">쉬움</b>
+            </div>
+            <ol id="personalList" class="ranking-list"></ol>
+            <button class="personal-more hidden" id="personalMoreButton" type="button">더보기 · TOP 10</button>
+          </section>
           <section class="monthly-card" aria-labelledby="monthlyTitle">
             <div class="ranking-head monthly-head">
               <div><span>MONTHLY HALL OF FAME</span><h3 id="monthlyTitle">월간 명예의 전당</h3></div>
@@ -103,7 +111,16 @@
         <button id="modalButton">새 퍼즐 도전하기</button>
       </div>
     </div>
+    <div class="modal hidden" id="personalModal" role="dialog" aria-modal="true" aria-labelledby="personalModalTitle">
+      <div class="modal-card personal-modal-card">
+        <button class="modal-close" id="personalModalClose" type="button" aria-label="개인 기록 닫기">×</button>
+        <p class="eyebrow">MY TOP 10</p>
+        <h2 id="personalModalTitle">나의 기록</h2>
+        <p id="personalModalLevel">쉬움 난이도</p>
+        <ol id="personalModalList" class="ranking-list personal-modal-list"></ol>
+      </div>
+    </div>
     <script src="supabase-config.js?v=20260827-4"></script>
-    <script src="app.js?v=20260902-1"></script>
+    <script src="app.js?v=20260902-2"></script>
   </body>
 </html>
